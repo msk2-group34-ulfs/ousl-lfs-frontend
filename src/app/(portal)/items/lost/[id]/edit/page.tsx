@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { ArrowLeft, AlertCircle, CheckCircle2, Clock } from "lucide-react";
@@ -20,7 +20,30 @@ function EditLostItemContent() {
   const [error, setError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
-  // Enrich lost item details within 24-hour edit window (FR6)
+  useEffect(() => {
+    let active = true;
+    itemService
+      .getItemById(`lost-${params.id.replace(/^lost-/, "")}`)
+      .then((res) => {
+        if (!active || !res.data) return;
+        const d = res.data;
+        if (d.serialNumber) setSerialNumber(d.serialNumber);
+        if (d.distinguishingFeatures) {
+          setDistinguishingFeatures(d.distinguishingFeatures);
+        }
+        if (d.estimatedValue !== undefined) {
+          setEstimatedValue(String(d.estimatedValue));
+        }
+        if (d.rewardAmount !== undefined) {
+          setRewardAmount(String(d.rewardAmount));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [params.id]);
+
   const handleUpdate = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -29,12 +52,13 @@ function EditLostItemContent() {
 
     try {
       await itemService.updateLostItem(params.id, {
-        serialNumber: serialNumber.trim() || undefined,
-        distinguishingFeatures: distinguishingFeatures.trim() || undefined,
+        serialNumber: serialNumber.trim(),
+        distinguishingFeatures: distinguishingFeatures.trim(),
         estimatedValue: estimatedValue ? Number(estimatedValue) : undefined,
         rewardAmount: rewardAmount ? Number(rewardAmount) : undefined,
         photos,
       });
+      setPhotos([]);
       setMessage("Lost item details updated and audit log entry recorded.");
     } catch (err) {
       const apiErr = err as ApiError;
@@ -56,7 +80,9 @@ function EditLostItemContent() {
 
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
         <div className="flex items-center justify-between">
-          <h1 className="text-xl font-bold text-slate-900">Enrich Lost Item Details</h1>
+          <h1 className="text-xl font-bold text-slate-900">
+            Enrich Lost Item Details
+          </h1>
           <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-3 py-1 text-xs font-medium text-amber-800">
             <Clock className="h-3.5 w-3.5" />
             24h Edit Window
@@ -136,7 +162,7 @@ function EditLostItemContent() {
 
           <div>
             <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-              Additional Photos
+              Additional Photos (max 3 total)
             </label>
             <PhotoUploader files={photos} onChange={setPhotos} />
           </div>
@@ -156,7 +182,13 @@ function EditLostItemContent() {
 
 export default function EditLostItemPage() {
   return (
-    <Suspense fallback={<div className="p-8 text-center text-sm text-slate-500">Loading edit form...</div>}>
+    <Suspense
+      fallback={
+        <div className="p-8 text-center text-sm text-slate-500">
+          Loading edit form...
+        </div>
+      }
+    >
       <EditLostItemContent />
     </Suspense>
   );

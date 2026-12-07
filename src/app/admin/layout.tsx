@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -13,15 +13,17 @@ import {
   Shield,
   Menu,
   X,
+  ExternalLink,
 } from "lucide-react";
 import { ROUTES } from "@/constants/routes";
 import { authService } from "@/services/authService";
+import type { User } from "@/types/auth";
 
 const ADMIN_NAV = [
-  { label: "Inventory (FR16)", href: ROUTES.adminInventory, icon: Boxes },
-  { label: "Claim Review (FR17)", href: ROUTES.adminClaims, icon: ClipboardCheck },
-  { label: "Bulk Comms (FR18)", href: ROUTES.adminCommunications, icon: Megaphone },
-  { label: "Reports (FR19)", href: ROUTES.adminReports, icon: BarChart3 },
+  { label: "Inventory", href: ROUTES.adminInventory, icon: Boxes },
+  { label: "Claim Review", href: ROUTES.adminClaims, icon: ClipboardCheck },
+  { label: "Bulk Comms", href: ROUTES.adminCommunications, icon: Megaphone },
+  { label: "Reports", href: ROUTES.adminReports, icon: BarChart3 },
 ];
 
 function DesktopAdminNav() {
@@ -79,10 +81,32 @@ function MobileAdminNav({ onNavigate }: { onNavigate: () => void }) {
   );
 }
 
-// Responsive administrative console shell
-export default function AdminLayout({ children }: { children: React.ReactNode }) {
+export default function AdminLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  useEffect(() => {
+    const token = window.localStorage.getItem("auth_token");
+    const rawUser = window.localStorage.getItem("auth_user");
+    if (!token) {
+      router.replace(ROUTES.login);
+      return;
+    }
+    if (rawUser) {
+      try {
+        const u = JSON.parse(rawUser) as User;
+        if (u.role !== "ADMIN" && u.role !== "SYSTEM_ADMIN") {
+          router.replace(ROUTES.dashboard);
+        }
+      } catch {
+        router.replace(ROUTES.login);
+      }
+    }
+  }, [router]);
 
   const handleLogout = async () => {
     try {
@@ -128,6 +152,13 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           </Suspense>
 
           <div className="flex items-center gap-2">
+            <Link
+              href={ROUTES.dashboard}
+              className="hidden items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50/70 px-3 py-2 text-xs font-semibold text-[#0b3b6e] transition hover:bg-blue-100/80 md:inline-flex"
+            >
+              User Portal
+              <ExternalLink className="h-3.5 w-3.5" />
+            </Link>
             <button
               type="button"
               onClick={handleLogout}
@@ -142,7 +173,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               aria-label="Toggle admin menu"
               className="inline-flex items-center justify-center rounded-lg border border-slate-200 p-2 text-slate-700 hover:bg-slate-100 md:hidden"
             >
-              {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+              {mobileOpen ? (
+                <X className="h-5 w-5" />
+              ) : (
+                <Menu className="h-5 w-5" />
+              )}
             </button>
           </div>
         </div>
@@ -153,7 +188,15 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               <MobileAdminNav onNavigate={() => setMobileOpen(false)} />
             </Suspense>
 
-            <div className="mt-4 border-t border-slate-100 pt-3">
+            <div className="mt-4 flex flex-col gap-2 border-t border-slate-100 pt-3">
+              <Link
+                href={ROUTES.dashboard}
+                onClick={() => setMobileOpen(false)}
+                className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 py-2.5 text-xs font-semibold text-[#0b3b6e]"
+              >
+                User Portal
+                <ExternalLink className="h-3.5 w-3.5" />
+              </Link>
               <button
                 type="button"
                 onClick={handleLogout}

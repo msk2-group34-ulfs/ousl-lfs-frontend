@@ -24,7 +24,9 @@ export interface PickupSchedulePayload {
 
 export interface ClaimRecord {
   id: string;
+  rawId?: number;
   foundItemId: string;
+  foundTrackingNumber?: string;
   itemTitle: string;
   status: ClaimStatus;
   adminNote?: string;
@@ -32,4 +34,11 @@ export interface ClaimRecord {
   updatedAt: string;
   pickupLocation?: string;
   pickupSlot?: string;
+  claimantName?: string;
+  claimantEmail?: string;
+  ownershipDescription?: string;
+  proofDetails?: string;
+  additionalInfo?: string;
+  proofUrls?: string[];
+  highValue?: boolean;
 }

@@ -12,16 +12,13 @@ import type { UserRole } from "@/types/auth";
 
 export default function LoginPage() {
   const router = useRouter();
-  const [role, setRole] = useState<UserRole>("STUDENT");
+  const [role, setRole] = useState<"" | UserRole>("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [failedAttempts, setFailedAttempts] = useState(0);
+  const [isLocked, setIsLocked] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const isLocked = failedAttempts >= 5;
-
-  // Authenticate user and route to role-appropriate dashboard (FR2)
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isLocked) return;
@@ -30,7 +27,11 @@ export default function LoginPage() {
     setIsSubmitting(true);
 
     try {
-      const response = await authService.login({ email: email.trim(), password });
+      const response = await authService.login({
+        email: email.trim(),
+        password,
+        ...(role ? { role } : {}),
+      });
       const { accessToken, user } = response.data;
 
       window.localStorage.setItem("auth_token", accessToken);
@@ -43,18 +44,10 @@ export default function LoginPage() {
       }
     } catch (err) {
       const apiErr = err as ApiError;
-      const nextAttempts = failedAttempts + 1;
-      setFailedAttempts(nextAttempts);
-
-      if (nextAttempts >= 5) {
-        setErrorMessage(
-          "Account locked after 5 consecutive failed attempts. Use password recovery to unlock."
-        );
-      } else {
-        setErrorMessage(
-          `${apiErr.message} (${5 - nextAttempts} attempts remaining)`
-        );
+      if (apiErr.statusCode === 423) {
+        setIsLocked(true);
       }
+      setErrorMessage(apiErr.message);
     } finally {
       setIsSubmitting(false);
     }
@@ -75,7 +68,6 @@ export default function LoginPage() {
       )}
 
       <form onSubmit={handleSubmit} className="space-y-4">
-        {/* User Role Selection */}
         <div>
           <label className="sr-only" htmlFor="role">
             Select User Role
@@ -85,9 +77,10 @@ export default function LoginPage() {
             <select
               id="role"
               value={role}
-              onChange={(e) => setRole(e.target.value as UserRole)}
+              onChange={(e) => setRole(e.target.value as "" | UserRole)}
               className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2.5 pl-9 pr-3 text-sm text-slate-700 focus:border-[#0b3b6e] focus:bg-white focus:outline-none"
             >
+              <option value="">Auto-detect Account Role</option>
               <option value="STUDENT">Student</option>
               <option value="STAFF">Academic / Administrative Staff</option>
               <option value="ADMIN">Campus Security / Admin</option>
@@ -96,7 +89,6 @@ export default function LoginPage() {
           </div>
         </div>
 
-        {/* Email / Username */}
         <div>
           <label className="sr-only" htmlFor="email">
             University Email
@@ -116,7 +108,6 @@ export default function LoginPage() {
           </div>
         </div>
 
-        {/* Password */}
         <div>
           <label className="sr-only" htmlFor="password">
             Password
@@ -144,7 +135,6 @@ export default function LoginPage() {
           </div>
         </div>
 
-        {/* Submit Button */}
         <button
           type="submit"
           disabled={isSubmitting || isLocked}
@@ -152,31 +142,14 @@ export default function LoginPage() {
         >
           {isSubmitting ? "Signing in..." : "Login"}
         </button>
-
-        {/* Divider & Google SSO Placeholder */}
-        <div className="relative flex items-center py-1">
-          <div className="flex-grow border-t border-slate-200" />
-          <span className="mx-3 text-[11px] font-medium uppercase text-slate-400">
-            or
-          </span>
-          <div className="flex-grow border-t border-slate-200" />
-        </div>
-
-        <button
-          type="button"
-          onClick={() =>
-            setErrorMessage("Google OAuth endpoint will be linked once backend SSO is active.")
-          }
-          className="flex w-full items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white py-2.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
-        >
-          <span className="font-bold text-[#0b3b6e]">G</span>
-          Login with Google
-        </button>
       </form>
 
       <p className="mt-6 text-center text-xs text-slate-500">
         Don&apos;t have an account?{" "}
-        <Link href={ROUTES.register} className="font-semibold text-[#0b3b6e] hover:underline">
+        <Link
+          href={ROUTES.register}
+          className="font-semibold text-[#0b3b6e] hover:underline"
+        >
           Sign Up
         </Link>
       </p>

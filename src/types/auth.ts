@@ -13,6 +13,7 @@ export interface User {
 export interface LoginPayload {
   email: string;
   password: string;
+  role?: UserRole;
 }
 
 export interface RegisterPayload {
@@ -20,6 +21,7 @@ export interface RegisterPayload {
   email: string;
   universityId: string;
   password: string;
+  role?: "STUDENT" | "STAFF";
 }
 
 export interface AuthSession {
