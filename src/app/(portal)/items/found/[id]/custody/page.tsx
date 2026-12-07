@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { ArrowLeft, CheckCircle2, AlertCircle } from "lucide-react";
@@ -11,14 +11,34 @@ import type { CustodyStatus } from "@/types/item";
 
 function FoundCustodyContent() {
   const params = useParams<{ id: string }>();
-  const [custodyStatus, setCustodyStatus] = useState<CustodyStatus>("CAMPUS_OFFICE");
+  const [custodyStatus, setCustodyStatus] =
+    useState<CustodyStatus>("CAMPUS_OFFICE");
   const [holdingLocationDetails, setHoldingLocationDetails] = useState("");
   const [availabilityWindows, setAvailabilityWindows] = useState("");
   const [success, setSuccess] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
-  // Update custody status and holding location metadata (FR9)
+  useEffect(() => {
+    let active = true;
+    itemService
+      .getItemById(`found-${params.id.replace(/^found-/, "")}`)
+      .then((res) => {
+        if (!active || !res.data) return;
+        if (res.data.custodyStatus) setCustodyStatus(res.data.custodyStatus);
+        if (res.data.holdingLocationDetails) {
+          setHoldingLocationDetails(res.data.holdingLocationDetails);
+        }
+        if (res.data.availabilityWindows) {
+          setAvailabilityWindows(res.data.availabilityWindows);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [params.id]);
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -51,7 +71,9 @@ function FoundCustodyContent() {
       </Link>
 
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-        <h1 className="text-xl font-bold text-slate-900">Manage Found Item Custody</h1>
+        <h1 className="text-xl font-bold text-slate-900">
+          Manage Found Item Custody
+        </h1>
         <p className="mt-1 text-xs text-slate-500">
           Update where the found item is currently stored and when claimants can collect it.
         </p>
@@ -77,7 +99,9 @@ function FoundCustodyContent() {
             </label>
             <select
               value={custodyStatus}
-              onChange={(e) => setCustodyStatus(e.target.value as CustodyStatus)}
+              onChange={(e) =>
+                setCustodyStatus(e.target.value as CustodyStatus)
+              }
               className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-800 focus:border-[#0b3b6e] focus:bg-white focus:outline-none"
             >
               <option value="CAMPUS_OFFICE">Campus Security / Office</option>
@@ -127,7 +151,13 @@ function FoundCustodyContent() {
 
 export default function FoundCustodyPage() {
   return (
-    <Suspense fallback={<div className="p-8 text-center text-sm text-slate-500">Loading custody form...</div>}>
+    <Suspense
+      fallback={
+        <div className="p-8 text-center text-sm text-slate-500">
+          Loading custody form...
+        </div>
+      }
+    >
       <FoundCustodyContent />
     </Suspense>
   );

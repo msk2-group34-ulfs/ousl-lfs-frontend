@@ -1,48 +1,30 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Search, CheckCircle2, AlertTriangle } from "lucide-react";
-import { ITEM_CATEGORIES, ITEM_STATUS_LABELS, OUSL_LOCATIONS } from "@/constants/items";
+import { CheckCircle2, AlertTriangle, AlertCircle } from "lucide-react";
+import {
+  ITEM_CATEGORIES,
+  ITEM_STATUS_LABELS,
+  OUSL_LOCATIONS,
+} from "@/constants/items";
 import { adminService } from "@/services/adminService";
+import type { ApiError } from "@/types/api";
 import type { ItemRecord, ItemStatus } from "@/types/item";
 
-const SAMPLE_INVENTORY: ItemRecord[] = [
-  {
-    id: "inv-01",
-    trackingNumber: "OUSL-F-2026-0301",
-    type: "FOUND",
-    category: "Electronics & Gadgets",
-    description: "Dell 65W USB-C Laptop Charger (ECL Lab Desk)",
-    location: "Nawala Main Campus — Engineering Faculty / ECL Lab",
-    occurredAt: "2026-11-28T11:15:00Z",
-    status: "ACTIVE",
-    photoUrls: [],
-    createdAt: "2026-11-28T11:30:00Z",
-    updatedAt: "2026-11-28T11:30:00Z",
-  },
-  {
-    id: "inv-02",
-    trackingNumber: "OUSL-F-2026-0210",
-    type: "FOUND",
-    category: "Clothing & Umbrellas",
-    description: "Navy Blue Raincoat (Unclaimed > 90 days retention period)",
-    location: "Nawala Main Campus — Main Library",
-    occurredAt: "2026-08-20T09:00:00Z",
-    status: "ARCHIVED",
-    photoUrls: [],
-    createdAt: "2026-08-20T09:30:00Z",
-    updatedAt: "2026-11-25T10:00:00Z",
-  },
-];
-
 export default function AdminInventoryPage() {
-  const [inventory, setInventory] = useState<ItemRecord[]>(SAMPLE_INVENTORY);
+  const [inventory, setInventory] = useState<ItemRecord[]>([]);
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<string>("");
   const [locationFilter, setLocationFilter] = useState<string>("");
   const [categoryFilter, setCategoryFilter] = useState<string>("");
   const [notice, setNotice] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const filterKey = `${statusFilter}|${locationFilter}|${categoryFilter}`;
+  const loading = loadedKey !== filterKey;
 
   useEffect(() => {
+    let active = true;
     adminService
       .getAllInventory({
         status: (statusFilter as ItemStatus) || undefined,
@@ -50,14 +32,22 @@ export default function AdminInventoryPage() {
         category: categoryFilter || undefined,
       })
       .then((res) => {
-        if (res.data?.length) setInventory(res.data);
+        if (active) {
+          setInventory(res.data || []);
+          setError(null);
+        }
       })
-      .catch(() => {
-        // Keep sample inventory when backend is offline
+      .catch((err) => {
+        if (active) setError((err as ApiError).message);
+      })
+      .finally(() => {
+        if (active) setLoadedKey(filterKey);
       });
-  }, [statusFilter, locationFilter, categoryFilter]);
+    return () => {
+      active = false;
+    };
+  }, [statusFilter, locationFilter, categoryFilter, filterKey]);
 
-  // Update item lifecycle status with confirmation for destructive disposal (FR16)
   const handleStatusChange = async (id: string, nextStatus: ItemStatus) => {
     if (nextStatus === "DISPOSED") {
       const confirmed = window.confirm(
@@ -66,34 +56,36 @@ export default function AdminInventoryPage() {
       if (!confirmed) return;
     }
 
+    setError(null);
     try {
-      await adminService.updateItemStatus(id, nextStatus);
-    } catch {
-      // Optimistic state update when offline
+      const res = await adminService.updateItemStatus(id, nextStatus);
+      setInventory((prev) =>
+        prev.map((item) => (item.id === id ? res.data : item))
+      );
+      setNotice(`Item ${res.data.trackingNumber} updated to ${res.data.status}.`);
+      setTimeout(() => setNotice(null), 2500);
+    } catch (err) {
+      setError((err as ApiError).message);
     }
-
-    setInventory((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, status: nextStatus } : item))
-    );
-    setNotice(`Item ${id} updated to ${nextStatus}.`);
-    setTimeout(() => setNotice(null), 2500);
   };
-
-  const filtered = inventory.filter((item) => {
-    if (statusFilter && item.status !== statusFilter) return false;
-    if (locationFilter && item.location !== locationFilter) return false;
-    if (categoryFilter && item.category !== categoryFilter) return false;
-    return true;
-  });
 
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">Unified Inventory Management</h1>
+        <h1 className="text-2xl font-bold text-slate-900">
+          Unified Inventory Management
+        </h1>
         <p className="mt-1 text-sm text-slate-500">
           Manage all active lost and found items, update custody statuses, and enforce retention-policy disposal.
         </p>
       </div>
+
+      {error && (
+        <div className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 p-3.5 text-xs font-medium text-red-700">
+          <AlertCircle className="h-4 w-4 shrink-0" />
+          {error}
+        </div>
+      )}
 
       {notice && (
         <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-xs font-medium text-emerald-800">
@@ -157,46 +149,69 @@ export default function AdminInventoryPage() {
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
-            {filtered.map((item) => {
-              const badge = ITEM_STATUS_LABELS[item.status] || {
-                label: item.status,
-                badgeClass: "bg-slate-100 text-slate-700",
-              };
+            {loading ? (
+              <tr>
+                <td colSpan={5} className="p-8 text-center text-slate-500">
+                  Loading inventory...
+                </td>
+              </tr>
+            ) : inventory.length === 0 ? (
+              <tr>
+                <td colSpan={5} className="p-8 text-center text-slate-500">
+                  No inventory records match the selected filters.
+                </td>
+              </tr>
+            ) : (
+              inventory.map((item) => {
+                const badge = ITEM_STATUS_LABELS[item.status] || {
+                  label: item.status,
+                  badgeClass: "bg-slate-100 text-slate-700",
+                };
 
-              return (
-                <tr key={item.id} className="hover:bg-slate-50/70">
-                  <td className="px-4 py-3.5 font-mono font-semibold text-slate-700">
-                    {item.trackingNumber}
-                  </td>
-                  <td className="px-4 py-3.5 font-semibold text-[#0b3b6e]">{item.type}</td>
-                  <td className="px-4 py-3.5">
-                    <p className="font-semibold text-slate-900">{item.description}</p>
-                    <p className="mt-0.5 text-slate-500">{item.location}</p>
-                  </td>
-                  <td className="px-4 py-3.5">
-                    <span className={`rounded-full px-2.5 py-0.5 font-semibold ${badge.badgeClass}`}>
-                      {badge.label}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3.5 text-right">
-                    <select
-                      value={item.status}
-                      onChange={(e) =>
-                        handleStatusChange(item.id, e.target.value as ItemStatus)
-                      }
-                      className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700"
-                    >
-                      <option value="ACTIVE">Active</option>
-                      <option value="POTENTIAL_MATCH">Potential Match</option>
-                      <option value="CLAIM_PENDING">Claim Pending</option>
-                      <option value="CLAIMED">Claimed</option>
-                      <option value="ARCHIVED">Archived</option>
-                      <option value="DISPOSED">Mark for Disposal</option>
-                    </select>
-                  </td>
-                </tr>
-              );
-            })}
+                return (
+                  <tr key={item.id} className="hover:bg-slate-50/70">
+                    <td className="px-4 py-3.5 font-mono font-semibold text-slate-700">
+                      {item.trackingNumber}
+                    </td>
+                    <td className="px-4 py-3.5 font-semibold text-[#0b3b6e]">
+                      {item.type}
+                    </td>
+                    <td className="px-4 py-3.5">
+                      <p className="font-semibold text-slate-900">
+                        {item.category} — {item.description}
+                      </p>
+                      <p className="mt-0.5 text-slate-500">{item.location}</p>
+                    </td>
+                    <td className="px-4 py-3.5">
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 font-semibold ${badge.badgeClass}`}
+                      >
+                        {badge.label}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3.5 text-right">
+                      <select
+                        value={item.status}
+                        onChange={(e) =>
+                          handleStatusChange(
+                            item.id,
+                            e.target.value as ItemStatus
+                          )
+                        }
+                        className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700"
+                      >
+                        <option value="ACTIVE">Active</option>
+                        <option value="POTENTIAL_MATCH">Potential Match</option>
+                        <option value="CLAIM_PENDING">Claim Pending</option>
+                        <option value="CLAIMED">Claimed</option>
+                        <option value="ARCHIVED">Archived</option>
+                        <option value="DISPOSED">Mark for Disposal</option>
+                      </select>
+                    </td>
+                  </tr>
+                );
+              })
+            )}
           </tbody>
         </table>
       </div>

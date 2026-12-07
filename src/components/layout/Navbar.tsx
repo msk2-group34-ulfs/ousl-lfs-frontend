@@ -1,10 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Bell, LogIn, Menu, UserCircle2, X } from "lucide-react";
 import { ROUTES } from "@/constants/routes";
+import { claimService } from "@/services/claimService";
+import type { User } from "@/types/auth";
 
 interface NavbarProps {
   isAuthenticated?: boolean;
@@ -17,14 +19,53 @@ const PUBLIC_LINKS = [
   { label: "Submit Found Item", href: ROUTES.reportFound },
 ];
 
-// Responsive top navigation bar with mobile drawer support
-export function Navbar({ isAuthenticated = false }: NavbarProps) {
+export function Navbar({ isAuthenticated: propAuth }: NavbarProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [user, setUser] = useState<User | null>(null);
+  const [hasToken, setHasToken] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    const checkSession = async () => {
+      const token = window.localStorage.getItem("auth_token");
+      const rawUser = window.localStorage.getItem("auth_user");
+      if (!active) return;
+
+      setHasToken(Boolean(token));
+      if (rawUser) {
+        try {
+          setUser(JSON.parse(rawUser) as User);
+        } catch {
+          setUser(null);
+        }
+      }
+
+      if (token) {
+        try {
+          const count = await claimService.getUnreadCount();
+          if (active) setUnreadCount(count);
+        } catch {
+          // Ignore transient network errors
+        }
+      }
+    };
+
+    checkSession();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const authed = propAuth ?? hasToken;
+  const dashboardHref =
+    user?.role === "ADMIN" || user?.role === "SYSTEM_ADMIN"
+      ? ROUTES.adminInventory
+      : ROUTES.dashboard;
 
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-        {/* Brand Logo & Title */}
         <Link
           href={ROUTES.home}
           onClick={() => setMobileMenuOpen(false)}
@@ -43,7 +84,6 @@ export function Navbar({ isAuthenticated = false }: NavbarProps) {
           </span>
         </Link>
 
-        {/* Desktop Navigation Links */}
         <nav className="hidden items-center gap-6 text-sm font-medium text-slate-600 md:flex">
           {PUBLIC_LINKS.map((link) => (
             <Link
@@ -56,24 +96,29 @@ export function Navbar({ isAuthenticated = false }: NavbarProps) {
           ))}
         </nav>
 
-        {/* Desktop Right Actions + Mobile Menu Button */}
         <div className="flex items-center gap-2">
-          {isAuthenticated ? (
+          {authed ? (
             <>
               <Link
-                href={ROUTES.matches}
+                href={ROUTES.notificationSettings}
                 aria-label="Notifications"
                 className="relative rounded-full p-2 text-slate-600 transition hover:bg-slate-100 hover:text-[#0b3b6e]"
               >
                 <Bell className="h-5 w-5" />
-                <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[#d4af37]" />
+                {unreadCount > 0 && (
+                  <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold text-white">
+                    {unreadCount > 99 ? "99+" : unreadCount}
+                  </span>
+                )}
               </Link>
               <Link
-                href={ROUTES.dashboard}
+                href={dashboardHref}
                 className="hidden items-center gap-2 rounded-full border border-slate-200 px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 sm:flex"
               >
                 <UserCircle2 className="h-5 w-5 text-[#0b3b6e]" />
-                <span>Dashboard</span>
+                <span className="max-w-[130px] truncate">
+                  {user?.fullName || "Dashboard"}
+                </span>
               </Link>
             </>
           ) : (
@@ -94,19 +139,21 @@ export function Navbar({ isAuthenticated = false }: NavbarProps) {
             </div>
           )}
 
-          {/* Mobile Hamburger Trigger */}
           <button
             type="button"
             onClick={() => setMobileMenuOpen((prev) => !prev)}
             aria-label="Toggle navigation menu"
             className="inline-flex items-center justify-center rounded-lg border border-slate-200 p-2 text-slate-700 transition hover:bg-slate-100 md:hidden"
           >
-            {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            {mobileMenuOpen ? (
+              <X className="h-5 w-5" />
+            ) : (
+              <Menu className="h-5 w-5" />
+            )}
           </button>
         </div>
       </div>
 
-      {/* Collapsible Mobile Drawer */}
       {mobileMenuOpen && (
         <div className="border-t border-slate-200 bg-white px-4 pb-5 pt-3 shadow-lg md:hidden">
           <nav className="flex flex-col space-y-1">
@@ -123,9 +170,9 @@ export function Navbar({ isAuthenticated = false }: NavbarProps) {
           </nav>
 
           <div className="mt-4 grid grid-cols-2 gap-2 border-t border-slate-100 pt-4">
-            {isAuthenticated ? (
+            {authed ? (
               <Link
-                href={ROUTES.dashboard}
+                href={dashboardHref}
                 onClick={() => setMobileMenuOpen(false)}
                 className="col-span-2 rounded-lg bg-[#0b3b6e] py-2.5 text-center text-sm font-semibold text-white"
               >

@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Send, CheckCircle2 } from "lucide-react";
+import { Send, CheckCircle2, AlertCircle } from "lucide-react";
 import { adminService } from "@/services/adminService";
+import type { ApiError } from "@/types/api";
 import type {
   BulkCommunicationPayload,
   NotificationChannel,
@@ -15,20 +16,23 @@ export default function AdminCommunicationsPage() {
   const [message, setMessage] = useState("");
   const [channels, setChannels] = useState<NotificationChannel[]>(["EMAIL"]);
   const [sentNotice, setSentNotice] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const [isSending, setIsSending] = useState(false);
 
   const toggleChannel = (ch: NotificationChannel) => {
     setChannels((prev) => {
-      const next = prev.includes(ch) ? prev.filter((c) => c !== ch) : [...prev, ch];
+      const next = prev.includes(ch)
+        ? prev.filter((c) => c !== ch)
+        : [...prev, ch];
       return next.length ? next : ["EMAIL"];
     });
   };
 
-  // Dispatch targeted announcement or reminder respecting user opt-outs (FR18)
   const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSending(true);
     setSentNotice(null);
+    setError(null);
 
     try {
       const res = await adminService.sendBulkCommunication({
@@ -38,12 +42,12 @@ export default function AdminCommunicationsPage() {
         channels,
       });
       setSentNotice(
-        `Broadcast queued for ${res.data.queuedCount} recipients via ${channels.join(" & ")}.`
+        `Broadcast delivered to ${res.data.queuedCount} active user(s) via ${channels.join(" & ")}.`
       );
-    } catch {
-      setSentNotice(
-        `Broadcast queued for ${targetGroup} via ${channels.join(" & ")} (audit logged).`
-      );
+      setSubject("");
+      setMessage("");
+    } catch (err) {
+      setError((err as ApiError).message);
     } finally {
       setIsSending(false);
     }
@@ -58,6 +62,13 @@ export default function AdminCommunicationsPage() {
         <p className="mt-1 text-xs text-slate-500 sm:text-sm">
           Send system-wide notices or unclaimed item reminders across OUSL centers.
         </p>
+
+        {error && (
+          <div className="mt-4 flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+            <AlertCircle className="h-4 w-4 shrink-0" />
+            <span>{error}</span>
+          </div>
+        )}
 
         {sentNotice && (
           <div className="mt-4 flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800">
@@ -80,10 +91,14 @@ export default function AdminCommunicationsPage() {
               }
               className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-800"
             >
-              <option value="ALL_USERS">All Registered Users (Students &amp; Staff)</option>
+              <option value="ALL_USERS">
+                All Registered Users (Students &amp; Staff)
+              </option>
               <option value="STUDENTS">Students Only</option>
               <option value="STAFF">Academic &amp; Administrative Staff</option>
-              <option value="UNCLAIMED_HOLDERS">Users with Unclaimed / Pending Items</option>
+              <option value="UNCLAIMED_HOLDERS">
+                Users with Unclaimed / Pending Items
+              </option>
             </select>
           </div>
 
