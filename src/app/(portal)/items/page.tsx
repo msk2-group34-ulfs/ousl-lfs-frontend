@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
   Search,
   SlidersHorizontal,
@@ -24,50 +25,9 @@ import {
   ITEM_STATUS_LABELS,
   OUSL_LOCATIONS,
 } from "@/constants/items";
+import { apiClient } from "@/services/apiClient";
 import { itemService } from "@/services/itemService";
 import type { ItemRecord } from "@/types/item";
-
-const SAMPLE_ITEMS: ItemRecord[] = [
-  {
-    id: "found-201",
-    trackingNumber: "OUSL-F-2026-0301",
-    type: "FOUND",
-    category: "Electronics & Gadgets",
-    description: "Dell 65W USB-C Laptop Charger found near Lab Workstation 12.",
-    location: "Nawala Main Campus — Engineering Faculty / ECL Lab",
-    occurredAt: "2026-11-28T11:15:00Z",
-    status: "ACTIVE",
-    photoUrls: [],
-    createdAt: "2026-11-28T11:30:00Z",
-    updatedAt: "2026-11-28T11:30:00Z",
-  },
-  {
-    id: "found-202",
-    trackingNumber: "OUSL-F-2026-0298",
-    type: "FOUND",
-    category: "Wallets, Purses & Cash",
-    description: "Brown leather bi-fold wallet containing university library card.",
-    location: "Nawala Main Campus — Cafeteria & Canteen",
-    occurredAt: "2026-11-27T13:40:00Z",
-    status: "ACTIVE",
-    photoUrls: [],
-    createdAt: "2026-11-27T14:00:00Z",
-    updatedAt: "2026-11-27T14:00:00Z",
-  },
-  {
-    id: "found-203",
-    trackingNumber: "OUSL-F-2026-0295",
-    type: "FOUND",
-    category: "Clothing & Umbrellas",
-    description: "Foldable black umbrella left at the reading room entrance.",
-    location: "Nawala Main Campus — Main Library",
-    occurredAt: "2026-11-26T16:10:00Z",
-    status: "ACTIVE",
-    photoUrls: [],
-    createdAt: "2026-11-26T16:30:00Z",
-    updatedAt: "2026-11-26T16:30:00Z",
-  },
-];
 
 function formatReportedDate(isoString: string) {
   const date = new Date(isoString);
@@ -78,9 +38,13 @@ function formatReportedDate(isoString: string) {
   });
 }
 
-export default function BrowseItemsPage() {
-  const [items, setItems] = useState<ItemRecord[]>(SAMPLE_ITEMS);
-  const [query, setQuery] = useState("");
+function BrowseItemsContent() {
+  const searchParams = useSearchParams();
+  const initialUrlQuery = searchParams.get("q") || "";
+
+  const [items, setItems] = useState<ItemRecord[]>([]);
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
+  const [query, setQuery] = useState(initialUrlQuery);
   const [typeFilter, setTypeFilter] = useState<"ALL" | "FOUND" | "LOST">("ALL");
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [location, setLocation] = useState("");
@@ -91,28 +55,48 @@ export default function BrowseItemsPage() {
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
 
-  // Restore saved filter preferences on mount (FR12)
-  useEffect(() => {
-    const raw = window.localStorage.getItem("ousl_saved_search");
-    if (raw) {
-      try {
-        const parsed = JSON.parse(raw);
-        if (parsed.query) setQuery(parsed.query);
-        if (parsed.typeFilter) setTypeFilter(parsed.typeFilter);
-        if (parsed.selectedCategories) {
-          setSelectedCategories(parsed.selectedCategories);
-          if (parsed.selectedCategories.length > 0) setShowAdvanced(true);
-        }
-        if (parsed.location) setLocation(parsed.location);
-        if (parsed.sortBy) setSortBy(parsed.sortBy);
-      } catch {
-        // Ignore malformed local preference
-      }
-    }
-  }, []);
+  const searchKey = JSON.stringify({
+    query,
+    selectedCategories,
+    location,
+    dateFrom,
+    dateTo,
+    sortBy,
+  });
+  const loading = loadedKey !== searchKey;
 
-  // Fetch filtered results from backend when available (FR10)
+  // Restore saved filter preferences on mount (unless overridden by ?q= from HomePage)
   useEffect(() => {
+    let active = true;
+    const restoreSavedFilters = async () => {
+      await Promise.resolve();
+      if (!active) return;
+      const raw = window.localStorage.getItem("ousl_saved_search");
+      if (raw) {
+        try {
+          const parsed = JSON.parse(raw);
+          if (!initialUrlQuery && parsed.query) setQuery(parsed.query);
+          if (parsed.typeFilter) setTypeFilter(parsed.typeFilter);
+          if (parsed.selectedCategories) {
+            setSelectedCategories(parsed.selectedCategories);
+            if (parsed.selectedCategories.length > 0) setShowAdvanced(true);
+          }
+          if (parsed.location) setLocation(parsed.location);
+          if (parsed.sortBy) setSortBy(parsed.sortBy);
+        } catch {
+          // Ignore malformed local preference
+        }
+      }
+    };
+    void restoreSavedFilters();
+    return () => {
+      active = false;
+    };
+  }, [initialUrlQuery]);
+
+  // Fetch filtered results from backend (FR10)
+  useEffect(() => {
+    let active = true;
     itemService
       .searchItems({
         query: query || undefined,
@@ -123,12 +107,18 @@ export default function BrowseItemsPage() {
         sortBy,
       })
       .then((res) => {
-        if (res.data?.length) setItems(res.data);
+        if (active) setItems(res.data || []);
       })
       .catch(() => {
-        // Fallback to client-side filtering on sample data
+        if (active) setItems([]);
+      })
+      .finally(() => {
+        if (active) setLoadedKey(searchKey);
       });
-  }, [query, selectedCategories, location, dateFrom, dateTo, sortBy]);
+    return () => {
+      active = false;
+    };
+  }, [query, selectedCategories, location, dateFrom, dateTo, sortBy, searchKey]);
 
   const toggleCategory = (cat: string) => {
     setSelectedCategories((prev) =>
@@ -136,12 +126,30 @@ export default function BrowseItemsPage() {
     );
   };
 
-  // Save current search profile locally (FR10, FR12)
-  const handleSavePreferences = () => {
+  // Save current search profile locally + to backend when authenticated (FR10, FR12)
+  const handleSavePreferences = async () => {
     window.localStorage.setItem(
       "ousl_saved_search",
       JSON.stringify({ query, typeFilter, selectedCategories, location, sortBy })
     );
+    if (window.localStorage.getItem("auth_token")) {
+      try {
+        await apiClient.post("/saved-searches/found-items", {
+          name: query.trim()
+            ? `Alert: ${query.trim().slice(0, 40)}`
+            : `Campus Filter (${new Date().toLocaleDateString()})`,
+          category: selectedCategories.length
+            ? selectedCategories.join(",")
+            : null,
+          keyword: query.trim() || null,
+          location: location || null,
+          dateFrom: dateFrom || null,
+          dateTo: dateTo || null,
+        });
+      } catch {
+        // Local storage preference is still saved
+      }
+    }
     setSavedNotice(true);
     setTimeout(() => setSavedNotice(false), 2500);
   };
@@ -168,30 +176,17 @@ export default function BrowseItemsPage() {
   const visibleItems = items
     .filter((item) => {
       if (typeFilter !== "ALL" && item.type !== typeFilter) return false;
-      if (
-        query &&
-        !`${item.description} ${item.category} ${item.location} ${item.trackingNumber}`
-          .toLowerCase()
-          .includes(query.toLowerCase())
-      ) {
-        return false;
-      }
-      if (selectedCategories.length && !selectedCategories.includes(item.category)) {
-        return false;
-      }
-      if (location && item.location !== location) return false;
-      if (dateFrom && new Date(item.occurredAt) < new Date(dateFrom)) return false;
-      if (dateTo && new Date(item.occurredAt) > new Date(dateTo)) return false;
       return true;
     })
     .sort((a, b) => {
       if (sortBy === "location") return a.location.localeCompare(b.location);
-      return new Date(b.occurredAt).getTime() - new Date(a.occurredAt).getTime();
+      return (
+        new Date(b.occurredAt).getTime() - new Date(a.occurredAt).getTime()
+      );
     });
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 pb-10">
-      {/* Page Header */}
       <div className="flex flex-col justify-between gap-4 border-b border-slate-200 pb-5 sm:flex-row sm:items-end">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wider text-[#0b3b6e]">
@@ -237,9 +232,8 @@ export default function BrowseItemsPage() {
         </div>
       </div>
 
-      {/* Primary Search & Filter Bar (FR10, FR12) */}
+      {/* Primary Search & Filter Bar */}
       <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
-        {/* Top Row: Record Type Segmented Tabs + View Toggle */}
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
           <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-1">
             {(
@@ -269,7 +263,8 @@ export default function BrowseItemsPage() {
 
           <div className="flex items-center gap-3">
             <span className="text-xs font-medium text-slate-500">
-              Showing <strong className="text-slate-900">{visibleItems.length}</strong>{" "}
+              Showing{" "}
+              <strong className="text-slate-900">{visibleItems.length}</strong>{" "}
               {visibleItems.length === 1 ? "item" : "items"}
             </span>
 
@@ -302,7 +297,6 @@ export default function BrowseItemsPage() {
           </div>
         </div>
 
-        {/* Main Filter Inputs */}
         <div className="grid grid-cols-1 gap-3 md:grid-cols-12">
           <div className="relative md:col-span-5">
             <Search className="pointer-events-none absolute left-3.5 top-2.5 h-4 w-4 text-slate-400" />
@@ -373,7 +367,6 @@ export default function BrowseItemsPage() {
           </div>
         </div>
 
-        {/* Collapsible Categories & Date Range */}
         {showAdvanced && (
           <div className="mt-4 space-y-4 border-t border-slate-100 pt-4">
             <div>
@@ -434,8 +427,16 @@ export default function BrowseItemsPage() {
         )}
       </div>
 
-      {/* Empty State */}
-      {visibleItems.length === 0 ? (
+      {loading ? (
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+          {[1, 2, 3].map((n) => (
+            <div
+              key={n}
+              className="h-64 animate-pulse rounded-xl border border-slate-200 bg-white"
+            />
+          ))}
+        </div>
+      ) : visibleItems.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white px-6 py-14 text-center">
           <div className="flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-500">
             <PackageSearch className="h-6 w-6" />
@@ -446,17 +447,18 @@ export default function BrowseItemsPage() {
           <p className="mt-1 max-w-md text-sm text-slate-500">
             Try broadening your search terms, selecting a different campus location, or clearing active filters.
           </p>
-          <button
-            type="button"
-            onClick={handleResetFilters}
-            className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-[#0b3b6e] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#082b52]"
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-            Reset All Filters
-          </button>
+          {activeFilterCount > 0 && (
+            <button
+              type="button"
+              onClick={handleResetFilters}
+              className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-[#0b3b6e] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#082b52]"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              Reset All Filters
+            </button>
+          )}
         </div>
       ) : viewMode === "grid" ? (
-        /* Grid View */
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
           {visibleItems.map((item) => {
             const statusBadge = ITEM_STATUS_LABELS[item.status] || {
@@ -471,7 +473,6 @@ export default function BrowseItemsPage() {
                 className="flex flex-col justify-between overflow-hidden rounded-xl border border-slate-200 bg-white transition hover:border-slate-300 hover:shadow-sm"
               >
                 <div>
-                  {/* Clean Photo Preview / Neutral Institutional Placeholder */}
                   <div className="relative h-36 w-full border-b border-slate-100 bg-slate-50">
                     {item.photoUrls && item.photoUrls.length > 0 ? (
                       // eslint-disable-next-line @next/next/no-img-element
@@ -483,11 +484,12 @@ export default function BrowseItemsPage() {
                     ) : (
                       <div className="flex h-full flex-col items-center justify-center gap-1 text-slate-400">
                         <ImageOff className="h-5 w-5 text-slate-300" />
-                        <span className="text-[11px] font-medium">No photo attached</span>
+                        <span className="text-[11px] font-medium">
+                          No photo attached
+                        </span>
                       </div>
                     )}
 
-                    {/* Top Badges */}
                     <div className="absolute inset-x-3 top-3 flex items-center justify-between">
                       <span
                         className={`rounded-md border px-2 py-0.5 text-[11px] font-semibold tracking-wide uppercase ${
@@ -507,10 +509,11 @@ export default function BrowseItemsPage() {
                     </div>
                   </div>
 
-                  {/* Card Content */}
                   <div className="p-4">
                     <div className="flex items-center justify-between gap-2 text-xs">
-                      <span className="font-medium text-[#0b3b6e]">{item.category}</span>
+                      <span className="font-medium text-[#0b3b6e]">
+                        {item.category}
+                      </span>
                       <span className="font-mono text-[11px] text-slate-400">
                         {item.trackingNumber}
                       </span>
@@ -533,7 +536,6 @@ export default function BrowseItemsPage() {
                   </div>
                 </div>
 
-                {/* Card Footer Actions */}
                 <div className="flex items-center gap-2 border-t border-slate-100 bg-slate-50/60 px-4 py-3">
                   <Link
                     href={`/items/${item.id}`}
@@ -542,21 +544,22 @@ export default function BrowseItemsPage() {
                     <span>Details</span>
                     <ArrowUpRight className="h-3.5 w-3.5 text-slate-400" />
                   </Link>
-                  {isFound && item.status === "ACTIVE" && (
-                    <Link
-                      href={`/claims/new?itemId=${item.id}`}
-                      className="flex-1 rounded-lg bg-[#0b3b6e] px-3 py-2 text-center text-xs font-semibold text-white transition hover:bg-[#082b52]"
-                    >
-                      Claim Item
-                    </Link>
-                  )}
+                  {isFound &&
+                    (item.status === "ACTIVE" ||
+                      item.status === "CLAIM_PENDING") && (
+                      <Link
+                        href={`/claims/new?itemId=${item.id}`}
+                        className="flex-1 rounded-lg bg-[#0b3b6e] px-3 py-2 text-center text-xs font-semibold text-white transition hover:bg-[#082b52]"
+                      >
+                        Claim Item
+                      </Link>
+                    )}
                 </div>
               </article>
             );
           })}
         </div>
       ) : (
-        /* Compact List View */
         <div className="divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 bg-white">
           {visibleItems.map((item) => {
             const isFound = item.type === "FOUND";
@@ -607,14 +610,16 @@ export default function BrowseItemsPage() {
                   >
                     View Details
                   </Link>
-                  {isFound && item.status === "ACTIVE" && (
-                    <Link
-                      href={`/claims/new?itemId=${item.id}`}
-                      className="rounded-lg bg-[#0b3b6e] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#082b52]"
-                    >
-                      Claim Item
-                    </Link>
-                  )}
+                  {isFound &&
+                    (item.status === "ACTIVE" ||
+                      item.status === "CLAIM_PENDING") && (
+                      <Link
+                        href={`/claims/new?itemId=${item.id}`}
+                        className="rounded-lg bg-[#0b3b6e] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#082b52]"
+                      >
+                        Claim Item
+                      </Link>
+                    )}
                 </div>
               </div>
             );
@@ -622,5 +627,19 @@ export default function BrowseItemsPage() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function BrowseItemsPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="p-8 text-center text-sm text-slate-500">
+          Loading registry...
+        </div>
+      }
+    >
+      <BrowseItemsContent />
+    </Suspense>
   );
 }

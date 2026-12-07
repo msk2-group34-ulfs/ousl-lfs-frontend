@@ -48,6 +48,19 @@ export interface ItemRecord {
   photoUrls: string[];
   createdAt: string;
   updatedAt: string;
+  owner?: boolean;
+  canClaim?: boolean;
+  myClaimId?: string | null;
+  editable?: boolean;
+  matchCount?: number;
+  serialNumber?: string;
+  distinguishingFeatures?: string;
+  estimatedValue?: number;
+  rewardAmount?: number;
+  custodyStatus?: CustodyStatus;
+  holdingLocationDetails?: string;
+  availabilityWindows?: string;
+  preferredContactMethod?: string;
 }
 
 export interface ItemSearchFilters {
@@ -64,8 +77,10 @@ export interface ItemSearchFilters {
 export interface MatchSuggestion {
   matchId: string;
   lostItemId: string;
+  lostTrackingNumber?: string;
   foundItem: ItemRecord;
   similarityScore: number;
   confidence: MatchConfidence;
+  userRating?: MatchConfidence | null;
   dismissed: boolean;
 }
