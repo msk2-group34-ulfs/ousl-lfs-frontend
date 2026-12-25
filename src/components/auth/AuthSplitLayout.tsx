@@ -1,6 +1,8 @@
+
 import Image from "next/image";
 import Link from "next/link";
 import { ROUTES } from "@/constants/routes";
+import ThemeToggle from "@/components/ThemeToggle";
 
 interface AuthSplitLayoutProps {
   title: string;
@@ -10,7 +12,7 @@ interface AuthSplitLayoutProps {
   children: React.ReactNode;
 }
 
-// Split-screen card layout matching OUSL Lost & Found UI design
+// Split-screen layout with Light and Dark Mode support
 export function AuthSplitLayout({
   title,
   subtitle,
@@ -19,11 +21,22 @@ export function AuthSplitLayout({
   children,
 }: AuthSplitLayoutProps) {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-100 px-4 py-8 sm:px-6">
-      <div className="grid w-full max-w-4xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl md:grid-cols-2">
+    <div className="relative flex min-h-screen items-center justify-center bg-slate-100 px-4 py-8 transition-colors dark:bg-slate-950 sm:px-6">
+
+      {/* Theme Toggle */}
+      <div className="absolute right-4 top-4 z-20">
+        <ThemeToggle />
+      </div>
+
+      <div className="grid w-full max-w-4xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl transition-colors dark:border-slate-700 dark:bg-slate-900 md:grid-cols-2">
+
         {/* Left Form Panel */}
         <div className="flex flex-col justify-center p-6 sm:p-10">
-          <Link href={ROUTES.home} className="mb-6 inline-flex items-center gap-2.5">
+
+          <Link
+            href={ROUTES.home}
+            className="mb-6 inline-flex items-center gap-2.5"
+          >
             <Image
               src="/images/ousl-logo.png"
               alt="OUSL Crest"
@@ -32,19 +45,29 @@ export function AuthSplitLayout({
               className="h-8 w-auto object-contain"
               priority
             />
-            <span className="text-sm font-bold text-slate-900">
+
+            <span className="text-sm font-bold text-slate-900 dark:text-white">
               OUSL Lost &amp; Found System
             </span>
           </Link>
 
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">{title}</h1>
-          <p className="mt-1 text-xs text-slate-500 sm:text-sm">{subtitle}</p>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+            {title}
+          </h1>
 
-          <div className="mt-6">{children}</div>
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 sm:text-sm">
+            {subtitle}
+          </p>
+
+          <div className="mt-6">
+            {children}
+          </div>
+
         </div>
 
         {/* Right Campus Image Panel */}
         <div className="relative hidden min-h-[520px] flex-col items-center justify-center p-8 text-center text-white md:flex">
+
           <Image
             src="/images/ousl-campus.jpg"
             alt="OUSL Library & Campus"
@@ -52,14 +75,19 @@ export function AuthSplitLayout({
             priority
             className="object-cover object-center"
           />
+
           <div className="absolute inset-0 bg-[#0b3b6e]/75 backdrop-blur-[1px]" />
 
           <div className="relative z-10 max-w-xs">
-            <h2 className="text-2xl font-bold tracking-tight">{heroTitle}</h2>
+            <h2 className="text-2xl font-bold tracking-tight">
+              {heroTitle}
+            </h2>
+
             <p className="mt-3 text-sm leading-relaxed text-slate-100">
               {heroSubtitle}
             </p>
           </div>
+
         </div>
       </div>
     </div>

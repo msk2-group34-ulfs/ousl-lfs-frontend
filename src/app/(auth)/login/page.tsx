@@ -61,7 +61,7 @@ export default function LoginPage() {
       heroSubtitle="The official platform for reuniting lost items with their owners at The Open University of Sri Lanka."
     >
       {errorMessage && (
-        <div className="mb-4 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+        <div className="mb-4 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{errorMessage}</span>
         </div>
@@ -78,7 +78,7 @@ export default function LoginPage() {
               id="role"
               value={role}
               onChange={(e) => setRole(e.target.value as "" | UserRole)}
-              className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2.5 pl-9 pr-3 text-sm text-slate-700 focus:border-[#0b3b6e] focus:bg-white focus:outline-none"
+              className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2.5 pl-9 pr-3 text-sm text-slate-700 focus:border-[#0b3b6e] focus:bg-white focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-700"
             >
               <option value="">Auto-detect Account Role</option>
               <option value="STUDENT">Student</option>
@@ -103,7 +103,7 @@ export default function LoginPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="University Email (e.g., s12345678@ousl.lk)"
-              className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2.5 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0b3b6e] focus:bg-white focus:outline-none disabled:opacity-60"
+              className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2.5 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0b3b6e] focus:bg-white focus:outline-none disabled:opacity-60 dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-400 dark:focus:bg-slate-700"
             />
           </div>
         </div>
@@ -122,13 +122,13 @@ export default function LoginPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Password"
-              className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2.5 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0b3b6e] focus:bg-white focus:outline-none disabled:opacity-60"
+              className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2.5 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0b3b6e] focus:bg-white focus:outline-none disabled:opacity-60 dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-400 dark:focus:bg-slate-700"
             />
           </div>
           <div className="mt-1.5 text-right">
             <Link
               href={ROUTES.forgotPassword}
-              className="text-xs font-medium text-[#0b3b6e] hover:underline"
+              className="text-xs font-medium text-[#0b3b6e] hover:underline dark:text-blue-400"
             >
               Forgot your password?
             </Link>
@@ -144,11 +144,11 @@ export default function LoginPage() {
         </button>
       </form>
 
-      <p className="mt-6 text-center text-xs text-slate-500">
+      <p className="mt-6 text-center text-xs text-slate-500 dark:text-slate-400">
         Don&apos;t have an account?{" "}
         <Link
           href={ROUTES.register}
-          className="font-semibold text-[#0b3b6e] hover:underline"
+          className="font-semibold text-[#0b3b6e] hover:underline dark:text-blue-400"
         >
           Sign Up
         </Link>
