@@ -1,12 +1,43 @@
-@import "tailwindcss";
 
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* OUSL Theme Colors */
 :root {
   --ousl-navy: #0b3b6e;
   --ousl-navy-hover: #082b52;
   --ousl-gold: #d4af37;
+
+  /* Light Mode */
+  --background: #f8fafc;
+  --foreground: #0f172a;
+  --card-background: #ffffff;
+  --border-color: #e2e8f0;
 }
 
+/* Dark Mode */
+.dark {
+  --background: #0f172a;
+  --foreground: #f1f5f9;
+  --card-background: #1e293b;
+  --border-color: #334155;
+}
+
+/* Global Styles */
 body {
-  background-color: #f8fafc;
-  color: #0f172a;
+  background-color: var(--background);
+  color: var(--foreground);
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+/* Reusable Theme Classes */
+.theme-card {
+  background-color: var(--card-background);
+  border: 1px solid var(--border-color);
+}
+
+.theme-border {
+  border-color: var(--border-color);
 }

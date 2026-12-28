@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState } from "react";
@@ -10,11 +11,11 @@ import type { ApiError } from "@/types/api";
 import type { ClaimRecord } from "@/types/claim";
 
 const STATUS_BADGES: Record<string, string> = {
-  PENDING: "bg-amber-50 text-amber-800",
-  INFO_REQUESTED: "bg-purple-50 text-purple-800",
-  APPROVED: "bg-emerald-50 text-emerald-700",
-  COLLECTED: "bg-blue-50 text-[#0b3b6e]",
-  DENIED: "bg-red-50 text-red-700",
+  PENDING: "bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300",
+  INFO_REQUESTED: "bg-purple-50 text-purple-800 dark:bg-purple-950/50 dark:text-purple-300",
+  APPROVED: "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300",
+  COLLECTED: "bg-blue-50 text-[#0b3b6e] dark:bg-blue-950/50 dark:text-blue-300",
+  DENIED: "bg-red-50 text-red-700 dark:bg-red-950/50 dark:text-red-300",
 };
 
 export default function MyClaimsPage() {
@@ -92,38 +93,38 @@ export default function MyClaimsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">
+        <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">
           My Claims &amp; Pickup Schedule
         </h1>
-        <p className="mt-1 text-sm text-slate-500">
+        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
           Track claim verification status and book campus handover slots for approved items.
         </p>
       </div>
 
       {error && (
-        <div className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 p-3.5 text-xs font-medium text-red-700">
+        <div className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 p-3.5 text-xs font-medium text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
           <AlertCircle className="h-4 w-4 shrink-0" />
           {error}
         </div>
       )}
 
       {notice && (
-        <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-xs font-medium text-emerald-800">
-          <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+        <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-xs font-medium text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300">
+          <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
           {notice}
         </div>
       )}
 
       {loading ? (
-        <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">
+        <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400">
           Loading your claims...
         </div>
       ) : claims.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center">
-          <p className="text-sm font-semibold text-slate-800">
+        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center dark:border-slate-700 dark:bg-slate-800">
+          <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">
             No ownership claims submitted yet
           </p>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
             Browse the found items registry to locate and claim lost belongings.
           </p>
           <Link
@@ -138,24 +139,25 @@ export default function MyClaimsPage() {
           {claims.map((claim) => (
             <div
               key={claim.id}
-              className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4"
+              className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-700 dark:bg-slate-800"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <span className="font-mono text-xs font-semibold text-slate-400">
+                  <span className="font-mono text-xs font-semibold text-slate-400 dark:text-slate-500">
                     {claim.id}
                     {claim.foundTrackingNumber
                       ? ` • ${claim.foundTrackingNumber}`
                       : ""}
                   </span>
-                  <h2 className="text-base font-bold text-slate-900">
+                  <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
                     {claim.itemTitle}
                   </h2>
                 </div>
 
                 <span
                   className={`rounded-full px-3 py-1 text-xs font-bold ${
-                    STATUS_BADGES[claim.status] || "bg-slate-100 text-slate-700"
+                    STATUS_BADGES[claim.status] ||
+                    "bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-200"
                   }`}
                 >
                   {claim.status}
@@ -163,8 +165,8 @@ export default function MyClaimsPage() {
               </div>
 
               {claim.adminNote && (
-                <p className="rounded-lg bg-slate-50 p-3 text-xs text-slate-600">
-                  <span className="font-semibold text-slate-800">
+                <p className="rounded-lg bg-slate-50 p-3 text-xs text-slate-600 dark:bg-slate-900 dark:text-slate-300">
+                  <span className="font-semibold text-slate-800 dark:text-slate-100">
                     Reviewer Note:{" "}
                   </span>
                   {claim.adminNote}
@@ -172,8 +174,8 @@ export default function MyClaimsPage() {
               )}
 
               {claim.status === "INFO_REQUESTED" && (
-                <div className="space-y-2.5 rounded-xl border border-purple-200 bg-purple-50/60 p-4">
-                  <p className="text-xs font-semibold text-purple-900">
+                <div className="space-y-2.5 rounded-xl border border-purple-200 bg-purple-50/60 p-4 dark:border-purple-900 dark:bg-purple-950/30">
+                  <p className="text-xs font-semibold text-purple-900 dark:text-purple-300">
                     Provide Additional Verification Info
                   </p>
                   <textarea
@@ -183,7 +185,7 @@ export default function MyClaimsPage() {
                       setExtraInfo((p) => ({ ...p, [claim.id]: e.target.value }))
                     }
                     placeholder="Type the extra verification details requested by staff..."
-                    className="w-full rounded-lg border border-purple-200 bg-white px-3 py-2 text-xs text-slate-800 focus:outline-none"
+                    className="w-full rounded-lg border border-purple-200 bg-white px-3 py-2 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none dark:border-purple-800 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
                   />
                   <button
                     type="button"
@@ -196,7 +198,7 @@ export default function MyClaimsPage() {
               )}
 
               {(claim.pickupSlot || claim.pickupLocation) && (
-                <div className="flex flex-wrap items-center gap-4 text-xs font-medium text-[#0b3b6e]">
+                <div className="flex flex-wrap items-center gap-4 text-xs font-medium text-[#0b3b6e] dark:text-blue-300">
                   {claim.pickupLocation && (
                     <span className="inline-flex items-center gap-1">
                       <MapPin className="h-3.5 w-3.5" />
@@ -217,12 +219,12 @@ export default function MyClaimsPage() {
                   {schedulingId === claim.id ? (
                     <form
                       onSubmit={(e) => handleSchedulePickup(e, claim.id)}
-                      className="mt-3 grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:grid-cols-3"
+                      className="mt-3 grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-900 sm:grid-cols-3"
                     >
                       <select
                         value={pickupLocation}
                         onChange={(e) => setPickupLocation(e.target.value)}
-                        className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800"
+                        className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                       >
                         {claim.pickupLocation &&
                           !OUSL_LOCATIONS.includes(
@@ -243,14 +245,14 @@ export default function MyClaimsPage() {
                         required
                         value={slotStart}
                         onChange={(e) => setSlotStart(e.target.value)}
-                        className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800"
+                        className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                       />
                       <input
                         type="datetime-local"
                         required
                         value={slotEnd}
                         onChange={(e) => setSlotEnd(e.target.value)}
-                        className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800"
+                        className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                       />
                       <div className="flex gap-2 sm:col-span-3">
                         <button
@@ -262,7 +264,7 @@ export default function MyClaimsPage() {
                         <button
                           type="button"
                           onClick={() => setSchedulingId(null)}
-                          className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-600"
+                          className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-600 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300"
                         >
                           Cancel
                         </button>
