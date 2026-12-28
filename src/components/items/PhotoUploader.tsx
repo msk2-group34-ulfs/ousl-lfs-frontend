@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -10,7 +11,6 @@ interface PhotoUploaderProps {
   maxSizeMb?: number;
 }
 
-// Multi-photo selector enforcing count and 5MB size constraints (FR5, FR8)
 export function PhotoUploader({
   files,
   onChange,
@@ -45,14 +45,17 @@ export function PhotoUploader({
 
   return (
     <div className="space-y-2.5">
-      <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-200 bg-slate-50/70 px-4 py-5 text-center transition hover:border-[#0b3b6e]/50 hover:bg-slate-50">
-        <ImagePlus className="h-6 w-6 text-[#0b3b6e]" />
-        <span className="mt-1.5 text-xs font-semibold text-slate-700">
+      <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-200 bg-slate-50/70 px-4 py-5 text-center transition hover:border-[#0b3b6e]/50 hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-900 dark:hover:border-blue-400/60 dark:hover:bg-slate-800">
+        <ImagePlus className="h-6 w-6 text-[#0b3b6e] dark:text-blue-400" />
+
+        <span className="mt-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200">
           Click to upload item photos ({files.length}/{maxFiles})
         </span>
-        <span className="mt-0.5 text-[11px] text-slate-400">
+
+        <span className="mt-0.5 text-[11px] text-slate-400 dark:text-slate-500">
           PNG, JPG or WEBP up to {maxSizeMb}MB each
         </span>
+
         <input
           type="file"
           accept="image/png,image/jpeg,image/webp"
@@ -63,7 +66,7 @@ export function PhotoUploader({
       </label>
 
       {error && (
-        <p className="flex items-center gap-1.5 text-xs text-red-600">
+        <p className="flex items-center gap-1.5 text-xs text-red-600 dark:text-red-400">
           <AlertCircle className="h-3.5 w-3.5 shrink-0" />
           {error}
         </p>
@@ -74,14 +77,17 @@ export function PhotoUploader({
           {files.map((file, idx) => (
             <div
               key={`${file.name}-${idx}`}
-              className="relative flex items-center justify-between rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs"
+              className="relative flex items-center justify-between rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs dark:border-slate-600 dark:bg-slate-900"
             >
-              <span className="truncate text-slate-700">{file.name}</span>
+              <span className="truncate text-slate-700 dark:text-slate-200">
+                {file.name}
+              </span>
+
               <button
                 type="button"
                 onClick={() => removeFile(idx)}
                 aria-label="Remove photo"
-                className="ml-2 rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                className="ml-2 rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600 dark:text-slate-400 dark:hover:bg-red-950 dark:hover:text-red-400"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
