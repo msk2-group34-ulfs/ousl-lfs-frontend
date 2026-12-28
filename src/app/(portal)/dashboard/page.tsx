@@ -27,16 +27,25 @@ export default function DashboardPage() {
 
   useEffect(() => {
     let active = true;
+
     Promise.all([
       itemService.getMyLostItems(),
-      itemService.getMyFoundItems().catch(() => ({ data: [] as ItemRecord[] })),
+      itemService
+        .getMyFoundItems()
+        .catch(() => ({ data: [] as ItemRecord[] })),
     ])
       .then(([lostRes, foundRes]) => {
         if (!active) return;
-        const merged = [...(lostRes.data || []), ...(foundRes.data || [])].sort(
+
+        const merged = [
+          ...(lostRes.data || []),
+          ...(foundRes.data || []),
+        ].sort(
           (a, b) =>
-            new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+            new Date(b.createdAt).getTime() -
+            new Date(a.createdAt).getTime()
         );
+
         setItems(merged);
       })
       .catch((err) => {
@@ -45,6 +54,7 @@ export default function DashboardPage() {
       .finally(() => {
         if (active) setLoading(false);
       });
+
     return () => {
       active = false;
     };
@@ -58,9 +68,12 @@ export default function DashboardPage() {
 
   const handleCancelReport = async (id: string) => {
     if (!window.confirm("Archive this lost item report?")) return;
+
     setError(null);
+
     try {
       await itemService.cancelLostItem(id);
+
       setItems((prev) =>
         prev.map((item) =>
           item.id === id ? { ...item, status: "ARCHIVED" } : item
@@ -73,14 +86,17 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-6">
+
       {/* Header & Quick Actions */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
             My Lost &amp; Found Dashboard
           </h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Track your reported lost and found items, review potential matches, and manage active reports.
+
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            Track your reported lost and found items, review potential matches,
+            and manage active reports.
           </p>
         </div>
 
@@ -92,18 +108,20 @@ export default function DashboardPage() {
             <FilePlus2 className="h-4 w-4" />
             Report Lost Item
           </Link>
+
           <Link
             href={ROUTES.reportFound}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
           >
-            <PackageCheck className="h-4 w-4 text-[#0b3b6e]" />
+            <PackageCheck className="h-4 w-4 text-[#0b3b6e] dark:text-blue-400" />
             Report Found Item
           </Link>
         </div>
       </div>
 
+      {/* Error Message */}
       {error && (
-        <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+        <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{error}</span>
         </div>
@@ -111,7 +129,9 @@ export default function DashboardPage() {
 
       {/* Type + Status Filter Tabs */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex rounded-lg border border-slate-200 bg-white p-1">
+
+        {/* Type Filters */}
+        <div className="inline-flex rounded-lg border border-slate-200 bg-white p-1 dark:border-slate-700 dark:bg-slate-800">
           {(["ALL", "LOST", "FOUND"] as const).map((t) => (
             <button
               key={t}
@@ -120,51 +140,58 @@ export default function DashboardPage() {
               className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${
                 typeTab === t
                   ? "bg-[#0b3b6e] text-white"
-                  : "text-slate-600 hover:text-slate-900"
+                  : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
               }`}
             >
               {t === "ALL"
                 ? "All My Items"
                 : t === "LOST"
-                ? "My Lost Reports"
-                : "My Found Reports"}
+                  ? "My Lost Reports"
+                  : "My Found Reports"}
             </button>
           ))}
         </div>
 
+        {/* Status Filters */}
         <div className="flex flex-wrap gap-2">
-          {["ALL", "ACTIVE", "POTENTIAL_MATCH", "CLAIM_PENDING", "CLAIMED", "ARCHIVED"].map(
-            (status) => (
-              <button
-                key={status}
-                type="button"
-                onClick={() => setStatusFilter(status)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                  statusFilter === status
-                    ? "bg-[#0b3b6e] text-white"
-                    : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
-                }`}
-              >
-                {status === "ALL"
-                  ? "All Statuses"
-                  : ITEM_STATUS_LABELS[status]?.label || status}
-              </button>
-            )
-          )}
+          {[
+            "ALL",
+            "ACTIVE",
+            "POTENTIAL_MATCH",
+            "CLAIM_PENDING",
+            "CLAIMED",
+            "ARCHIVED",
+          ].map((status) => (
+            <button
+              key={status}
+              type="button"
+              onClick={() => setStatusFilter(status)}
+              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                statusFilter === status
+                  ? "bg-[#0b3b6e] text-white"
+                  : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+              }`}
+            >
+              {status === "ALL"
+                ? "All Statuses"
+                : ITEM_STATUS_LABELS[status]?.label || status}
+            </button>
+          ))}
         </div>
       </div>
 
       {/* Reports List */}
       {loading ? (
-        <div className="rounded-xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">
+        <div className="rounded-xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400">
           Loading your reports...
         </div>
       ) : filteredItems.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-slate-300 bg-white p-12 text-center">
-          <p className="text-sm font-semibold text-slate-800">
+        <div className="rounded-xl border border-dashed border-slate-300 bg-white p-12 text-center dark:border-slate-700 dark:bg-slate-800">
+          <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">
             No reports match this view
           </p>
-          <p className="mt-1 text-xs text-slate-500">
+
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
             Report a lost item or log a found item to begin tracking.
           </p>
         </div>
@@ -179,49 +206,60 @@ export default function DashboardPage() {
             return (
               <div
                 key={item.id}
-                className="flex flex-col justify-between gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center"
+                className="flex flex-col justify-between gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition-colors dark:border-slate-700 dark:bg-slate-800 sm:flex-row sm:items-center"
               >
                 <div className="space-y-1.5">
+
+                  {/* Item Information */}
                   <div className="flex flex-wrap items-center gap-2">
                     <span
                       className={`rounded border px-2 py-0.5 text-[11px] font-semibold uppercase ${
                         item.type === "FOUND"
-                          ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-                          : "border-amber-200 bg-amber-50 text-amber-800"
+                          ? "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300"
+                          : "border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-300"
                       }`}
                     >
                       {item.type}
                     </span>
-                    <span className="font-mono text-xs font-semibold text-slate-500">
+
+                    <span className="font-mono text-xs font-semibold text-slate-500 dark:text-slate-400">
                       {item.trackingNumber}
                     </span>
+
                     <span
-                      className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${badge.badgeClass}`}
+                      className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${badge.badgeClass} dark:border dark:border-slate-600 dark:bg-slate-700 dark:text-slate-200`}
                     >
                       {badge.label}
                     </span>
-                    <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs text-slate-600">
+
+                    <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs text-slate-600 dark:bg-slate-700 dark:text-slate-300">
                       {item.category}
                     </span>
                   </div>
 
-                  <p className="text-sm font-medium text-slate-900">
+                  {/* Description */}
+                  <p className="text-sm font-medium text-slate-900 dark:text-white">
                     {item.description}
                   </p>
 
-                  <div className="flex flex-wrap items-center gap-4 text-xs text-slate-500">
+                  {/* Location & Date */}
+                  <div className="flex flex-wrap items-center gap-4 text-xs text-slate-500 dark:text-slate-400">
                     <span className="inline-flex items-center gap-1">
-                      <MapPin className="h-3.5 w-3.5 text-slate-400" />
+                      <MapPin className="h-3.5 w-3.5 text-slate-400 dark:text-slate-500" />
                       {item.location}
                     </span>
+
                     <span className="inline-flex items-center gap-1">
-                      <Clock className="h-3.5 w-3.5 text-slate-400" />
-                      Reported: {new Date(item.createdAt).toLocaleDateString()}
+                      <Clock className="h-3.5 w-3.5 text-slate-400 dark:text-slate-500" />
+                      Reported:{" "}
+                      {new Date(item.createdAt).toLocaleDateString()}
                     </span>
                   </div>
                 </div>
 
+                {/* Action Buttons */}
                 <div className="flex shrink-0 flex-wrap items-center gap-2">
+
                   {item.type === "LOST" &&
                     (item.status === "POTENTIAL_MATCH" ||
                       (item.matchCount ?? 0) > 0) && (
@@ -237,7 +275,7 @@ export default function DashboardPage() {
                   {item.type === "LOST" && item.editable !== false && (
                     <Link
                       href={`/items/lost/${item.id}/edit`}
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-700"
                     >
                       <Edit3 className="h-3.5 w-3.5" />
                       Edit Details
@@ -247,7 +285,7 @@ export default function DashboardPage() {
                   {item.type === "FOUND" && (
                     <Link
                       href={`/items/found/${item.id}/custody`}
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-700"
                     >
                       <Edit3 className="h-3.5 w-3.5" />
                       Manage Custody
@@ -260,7 +298,7 @@ export default function DashboardPage() {
                       <button
                         type="button"
                         onClick={() => handleCancelReport(item.id)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-red-200 px-3 py-1.5 text-xs font-medium text-red-600 transition hover:bg-red-50"
+                        className="inline-flex items-center gap-1 rounded-lg border border-red-200 px-3 py-1.5 text-xs font-medium text-red-600 transition hover:bg-red-50 dark:border-red-900 dark:text-red-400 dark:hover:bg-red-950/50"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                         Cancel
