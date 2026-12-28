@@ -1,0 +1,51 @@
+
+{
+  "navbar": {
+    "home": "Home",
+    "browseItems": "Browse Items",
+    "reportLost": "Report Lost Item",
+    "submitFound": "Submit Found Item",
+    "notifications": "Notifications",
+    "dashboard": "Dashboard",
+    "login": "Login",
+    "signUp": "Sign Up",
+    "openDashboard": "Open Dashboard",
+    "language": "Language"
+  },
+  "home": {
+    "hero": {
+      "imageAlt": "The Open University of Sri Lanka Campus",
+      "portal": "The Open University of Sri Lanka • Official Portal",
+      "title": "Welcome to OUSL Lost & Found",
+      "description": "Your trusted platform for reuniting lost items with their owners across all OUSL campuses and regional centers.",
+      "searchPlaceholder": "Search lost or found items (wallet, ID, book)...",
+      "searchButton": "Search"
+    },
+    "recent": {
+      "title": "Recently Found Items",
+      "description": "Latest items logged by students and campus security staff",
+      "viewAll": "View all items",
+      "emptyTitle": "No found items reported yet",
+      "emptyDescription": "Recovered something on campus? Log it so its owner can be notified automatically.",
+      "submitFound": "Submit a Found Item",
+      "noPhoto": "No photo attached"
+    },
+    "howItWorks": {
+      "title": "How It Works",
+      "description": "A simple three-step process to recover lost belongings or report a found item",
+      "step1Title": "1. Search for Items",
+      "step1Description": "Browse our listings or filter by campus location, category, and date to locate your item quickly.",
+      "step2Title": "2. Report Lost or Found",
+      "step2Description": "Can't find your item? Submit a detailed report with photos so automated matching alerts you.",
+      "step3Title": "3. Verify & Claim",
+      "step3Description": "Submit proof of ownership and schedule a secure campus pickup once verified by staff."
+    },
+    "cta": {
+      "title": "Ready to Find Your Lost Item or Report a Find?",
+      "description": "Join the OUSL community in keeping our campus a place where lost items find their way home.",
+      "searchButton": "Start Searching",
+      "reportButton": "Report an Item"
+    },
+    "footer": "© 2026 The Open University of Sri Lanka — Lost & Found System"
+  }
+}
